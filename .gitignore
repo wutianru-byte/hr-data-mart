@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+target/
+dbt_packages/
+logs/
+.user.yml
+profiles.yml
+.env
+*.pbix.bak
+.DS_Store

@@ -1,0 +1,7 @@
+CONSULTANTID,BUSINESSUNITID,FIRST_NAME,LAST_NAME,EMAIL,CONTACT,HIRE_YEAR,LAST_UPDATE
+C0109,3,Joshua,Johnson,joshua.johnson@consultingfirm.example,(434) 670-8911,2024,2024-07-01 17:49:54
+C0110,4,Lisa,Sanchez,lisa.sanchez@consultingfirm.example,(957) 627-4685,2024,2024-08-12 11:47:19
+C0111,3,Elizabeth,Mensah,elizabeth.mensah@consultingfirm.example,(523) 988-8864,2024,2024-09-01 17:09:15
+C0112,1,Noah,Garcia,noah.garcia@consultingfirm.example,(414) 969-7170,2024,2024-09-01 11:07:17
+C0113,2,Chloe,Kim,chloe.kim@consultingfirm.example,(207) 890-8606,2024,2024-10-21 18:57:30
+C0114,3,Richard,Williams,richard.williams@consultingfirm.example,(335) 878-2020,2024,2024-11-01 15:43:46
