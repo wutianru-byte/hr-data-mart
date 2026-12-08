@@ -12,7 +12,11 @@ compensation and talent movement, with a Power BI semantic layer on top (in prog
 
 ![Overview page](screenshots/report_overview.png)
 
-*Power BI page 1 (Overview), connected to Snowflake through a read-only service user. Figures describe synthetic data.*
+*Page 1 (Overview), connected to Snowflake through a read-only service user. Figures describe synthetic data.*
+
+![Utilization page](screenshots/report_utilization.png)
+
+*Page 2 (Utilization): utilization by title against the 75% target, title × month heatmap with a diverging scale centred on the target, and consultants below 60%.*
 
 ## Architecture
 
@@ -86,6 +90,6 @@ cd dbt && dbt build --profiles-dir local
 - [x] Build in Snowflake (PASS=102)
 - [x] Incremental load (Jul–Dec 2024) + Snowflake vs DuckDB reconciliation — see [docs/reconciliation.md](docs/reconciliation.md)
 - [x] Power BI semantic model (star schema, 16 DAX measures in `powerbi/measures.dax`), DAX vs SQL reconciled
-- [x] Report page 1: Overview
-- [ ] Report pages 2–3: Utilization, Talent movement
+- [x] Report pages 1–2: Overview, Utilization
+- [ ] Report page 3: Talent movement
 - [ ] Metric dictionary
