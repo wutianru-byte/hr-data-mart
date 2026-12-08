@@ -1,0 +1,14 @@
+# Local profile: runs the same project on DuckDB against the CSVs in data/.
+# Usage (from dbt/):
+#   python ../scripts/load_duckdb.py            # baseline only
+#   python ../scripts/load_duckdb.py --update   # baseline + update batch
+#   dbt build --profiles-dir local
+hr_data_mart:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: local/hr_dw.duckdb
+      database: hr_dw
+      schema: analytics
+      threads: 4

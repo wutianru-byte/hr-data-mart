@@ -1,0 +1,14 @@
+# Profile for dbt Projects on Snowflake (Snowsight Workspaces).
+# Snowflake runs dbt inside the account, so account/user are not used.
+hr_data_mart:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "not needed"
+      user: "not needed"
+      role: ACCOUNTADMIN
+      database: HR_DW
+      schema: ANALYTICS
+      warehouse: HR_WH
+      threads: 4

@@ -1,0 +1,27 @@
+name: hr_data_mart
+version: "1.0.0"
+config-version: 2
+profile: hr_data_mart
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Standard available hours for a full month (20 working days x 8h).
+  # This is an assumption carried over from the original course project;
+  # it is prorated for partial months in fact_hr_monthly.
+  standard_monthly_hours: 160
+
+models:
+  hr_data_mart:
+    staging:
+      +materialized: view
+      +schema: staging          # -> <target schema>_STAGING
+    intermediate:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table      # -> <target schema> (ANALYTICS)

@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: stg_consultant
+    description: One row per consultant, typed and renamed.
+    columns:
+      - name: consultant_id
+        data_tests: [not_null, unique]
+      - name: business_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_business_unit')
+              field: business_unit_id
+
+  - name: stg_title_history
+    description: Title and salary event log with parsed dates.
+    columns:
+      - name: record_id
+        data_tests: [not_null, unique]
+      - name: consultant_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_consultant')
+              field: consultant_id
+      - name: title_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_title')
+              field: title_id
+      - name: event_date
+        description: NULL here means the TEXT date could not be parsed.
+        data_tests: [not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              values: ['Hire', 'Promotion', 'Layoff']
+      - name: annual_salary
+        data_tests:
+          - not_null
+          - value_between:
+              min_value: 30000
+              max_value: 500000
+
+  - name: stg_title
+    columns:
+      - name: title_id
+        data_tests: [not_null, unique]
+      - name: level_rank
+        data_tests: [not_null, unique]
+
+  - name: stg_business_unit
+    columns:
+      - name: business_unit_id
+        data_tests: [not_null, unique]
+
+  - name: stg_hours
+    description: Hours entries. Deliberately NOT unique per consultant-month.
+    columns:
+      - name: consultant_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_consultant')
+              field: consultant_id
+      - name: entry_date
+        data_tests: [not_null]
+      - name: billable_hours
+        data_tests:
+          - not_null
+          - value_between:
+              min_value: 0
+              max_value: 300
+      - name: non_billable_hours
+        data_tests:
+          - not_null
+          - value_between:
+              min_value: 0
+              max_value: 300
+
+  - name: stg_payroll
+    columns:
+      - name: record_id
+        data_tests: [not_null, unique]
+      - name: consultant_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_consultant')
+              field: consultant_id
+      - name: payment_date
+        data_tests: [not_null]
+      - name: amount
+        data_tests:
+          - not_null
+          - value_between:
+              min_value: 0
+              max_value: 100000

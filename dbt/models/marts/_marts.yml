@@ -1,0 +1,144 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Monthly date dimension covering whole calendar years of data.
+    columns:
+      - name: date_key
+        description: YYYYMMDD of the month start (e.g. 20240101).
+        data_tests: [not_null, unique]
+      - name: month_start_date
+        data_tests: [not_null, unique]
+
+  - name: dim_consultant
+    description: Consultant dimension (Type 1, current attributes).
+    columns:
+      - name: consultant_key
+        data_tests: [not_null, unique]
+      - name: consultant_id
+        data_tests: [not_null, unique]
+      - name: full_name
+        data_tests: [not_null]
+      - name: business_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_business_unit')
+              field: business_unit_id
+      - name: hire_date
+        data_tests: [not_null]
+      - name: employment_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Terminated']
+      - name: current_title_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_title')
+              field: title_id
+
+  - name: dim_title
+    description: Title dimension, T1 (Junior Consultant) to T6 (Vice President).
+    columns:
+      - name: title_key
+        data_tests: [not_null, unique]
+      - name: title_id
+        data_tests: [not_null, unique]
+      - name: title_name
+        data_tests: [not_null]
+      - name: level_rank
+        data_tests: [not_null]
+
+  - name: dim_business_unit
+    description: Business unit (geographic region) dimension.
+    columns:
+      - name: business_unit_key
+        data_tests: [not_null, unique]
+      - name: business_unit_id
+        data_tests: [not_null, unique]
+
+  - name: fact_hr_monthly
+    description: >
+      HR monthly snapshot. One row per consultant per month.
+      Utilization is billable hours / available hours, where available hours =
+      standard_monthly_hours (160) prorated by days employed in the month.
+    data_tests:
+      - unique_combination_of_columns:
+          combination_of_columns: [consultant_id, month_start_date]
+    columns:
+      - name: hr_monthly_key
+        data_tests: [not_null, unique]
+      - name: consultant_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_consultant')
+              field: consultant_key
+      - name: title_key
+        description: >
+          Title in effect at month end. not_null catches the original model's
+          mid-month-hire gap (title looked up as of the 1st of the month).
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_title')
+              field: title_key
+      - name: business_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_business_unit')
+              field: business_unit_key
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: month_start_date
+        data_tests: [not_null]
+      - name: billable_hours
+        data_tests: [not_null]
+      - name: available_hours
+        data_tests:
+          - not_null
+          - value_between:
+              min_value: 0
+              max_value: 160
+      - name: utilization_rate
+        data_tests:
+          - value_between:
+              min_value: 0
+              max_value: 1.5
+      - name: annual_salary
+        data_tests: [not_null]
+      - name: payroll_amount
+        data_tests: [not_null]
+      - name: headcount_flag
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: active_flag
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: is_promotion_month
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: is_hire_month
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: is_termination_month
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false

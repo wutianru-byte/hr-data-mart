@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Operational source tables of the consulting firm, loaded as-is
+      (dates are TEXT, as in the original course database).
+    database: "{{ target.database }}"
+    schema: raw
+    tables:
+      - name: consultant
+        identifier: CONSULTANT
+        description: One row per consultant.
+      - name: consultanttitlehistory
+        identifier: CONSULTANTTITLEHISTORY
+        description: Event log of Hire / Promotion / Layoff with the title and annual salary from that date.
+      - name: title
+        identifier: TITLE
+      - name: businessunit
+        identifier: BUSINESSUNIT
+      - name: non_billable_hours
+        identifier: NON_BILLABLE_HOURS
+        description: >
+          Hours entries (billable and non-billable). Not unique per consultant-month:
+          corrections arrive as extra entries in the same month.
+      - name: payroll
+        identifier: PAYROLL
+        description: One row per payroll payment.

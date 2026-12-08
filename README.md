@@ -8,18 +8,69 @@ compensation and talent movement, with a Power BI semantic layer on top (in prog
 > This repository is my standalone rebuild and extension. It runs on **synthetic source data**
 > that replicates the course schema, because the course data is not redistributable. See [docs/source_data.md](docs/source_data.md).
 
+## Architecture
+
+```
+data/*.csv ──COPY──> HR_DW.RAW (6 source tables, dates as TEXT)
+                         │  dbt
+                         ▼
+             ANALYTICS_STAGING  stg_* views: typing, parsing, renaming
+                                int_* views: employment spans, consultant-month spine, effective title
+                         ▼
+             ANALYTICS          dim_consultant, dim_title, dim_business_unit, dim_date, fact_hr_monthly
+                         ▼
+             Power BI semantic model → HR report (in progress)
+```
+
+## Star schema
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `fact_hr_monthly` | one row per consultant per month | billable / non-billable / available hours, utilization_rate, annual_salary, payroll_amount, headcount_flag, is_hire_month, is_termination_month, is_promotion_month |
+| `dim_consultant` | consultant (Type 1) | name, business unit, hire / termination date, employment status, current title and salary |
+| `dim_title` | title T1–T6 | title name, level rank |
+| `dim_business_unit` | business unit | region name |
+| `dim_date` | month | year, quarter, month; whole calendar years |
+
+## What changed from the original course model
+
+| Issue in the original | Fix in this rebuild |
+|---|---|
+| No staging layer; `TRY_TO_DATE` repeated in every model | `stg_*` views parse and type each source once |
+| Effective title looked up **as of the 1st of the month**: mid-month hires got a NULL title, mid-month promotions applied a month late, and no test caught it | Title looked up **as of month end**; `not_null` test on `title_key` |
+| No grain test on the fact | `unique_combination_of_columns(consultant_id, month_start_date)` |
+| 160 available hours hard-coded, also for partial months | `standard_monthly_hours` var, prorated by days employed |
+| `ROW_NUMBER()` surrogate keys change when rows are added | hash keys on natural keys, stable across reloads |
+| Opening-balance 'Hire' events (2024-01-01) looked like hires | `is_hire_month` only counts hires in their `HIRE_YEAR` |
+| Depended on a teammate's `dim_date` / `dim_business_unit` with hard-coded database names | self-contained, all sources via `source()` |
+| One manual reconciliation query | three reconciliation tests (hours, payroll, headcount vs raw source) run on every build |
+
+`dbt build` runs 14 models and 88 data tests.
+
+## Run it
+
+### Snowflake (Snowsight Workspaces)
+
+| Step | What |
+|---|---|
+| 1 | Run `snowflake/01_setup.sql` (warehouse, database `HR_DW`, schemas, file format, stage, RAW tables) |
+| 2 | Upload `data/baseline/*.csv` to stage `HR_DW.RAW.SRC_STAGE`, path `baseline`; run `snowflake/02_load_baseline.sql` |
+| 3 | Run `snowflake/04_git_integration.sql`, create a workspace from this Git repo, open `dbt/`, profile `dev`, **Build** |
+| 4 | Incremental demo: upload `data/update/*.csv` to path `update`, run `snowflake/03_load_update.sql`, **Build** again |
+
+### Locally (DuckDB, no Snowflake account needed)
+
+```bash
+pip install pandas numpy duckdb dbt-duckdb
+python scripts/load_duckdb.py            # add --update for Jul–Dec 2024
+cd dbt && dbt build --profiles-dir local
+```
+
 ## Status
 
 - [x] Synthetic source data: baseline (Jan–Jun 2024) + incremental batch (Jul–Dec 2024)
-- [ ] Load to Snowflake RAW
-- [ ] dbt project: staging → marts, tests
-- [ ] Source-vs-mart reconciliation
+- [x] Load to Snowflake RAW
+- [x] dbt project: staging → marts, 88 tests incl. reconciliation
+- [ ] Build in Snowflake
 - [ ] Power BI semantic model, DAX measures, report
 - [ ] Metric dictionary
-
-## Regenerate the data
-
-```bash
-pip install pandas numpy
-python scripts/generate_source_data.py
-```
