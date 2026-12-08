@@ -18,6 +18,10 @@ compensation and talent movement, with a Power BI semantic layer on top (in prog
 
 *Page 2 (Utilization): utilization by title against the 75% target, title × month heatmap with a diverging scale centred on the target, and consultants below 60%.*
 
+![Talent movement page](screenshots/report_talent.png)
+
+*Page 3 (Talent movement): hires, exits and promotions by month and by title, and average salary by title.*
+
 ## Architecture
 
 ```
@@ -82,6 +86,22 @@ python scripts/load_duckdb.py            # add --update for Jul–Dec 2024
 cd dbt && dbt build --profiles-dir local
 ```
 
+## Repository
+
+```
+data/            synthetic source CSVs (baseline + update batch)
+scripts/         data generator, DuckDB loader
+snowflake/       setup, load, Git integration, Power BI service user
+dbt/             staging → intermediate → marts, tests, Snowflake + DuckDB profiles
+powerbi/         measures.dax (all DAX), DAX query-view script, hr_report.pbix
+docs/            source data, metric dictionary, reconciliation
+screenshots/     report pages, dbt lineage and build
+```
+
+## Power BI connection
+
+Power BI connects to Snowflake as `PBI_SVC`, a `TYPE = SERVICE` user with key-pair authentication and a read-only role (`PBI_READER`: SELECT on `HR_DW.ANALYTICS` only), set up in `snowflake/05_powerbi_access.sql`. The human account uses MFA, which the Power BI connector cannot complete, and a service user should not have a password at all.
+
 ## Status
 
 - [x] Synthetic source data: baseline (Jan–Jun 2024) + incremental batch (Jul–Dec 2024)
@@ -90,6 +110,5 @@ cd dbt && dbt build --profiles-dir local
 - [x] Build in Snowflake (PASS=102)
 - [x] Incremental load (Jul–Dec 2024) + Snowflake vs DuckDB reconciliation — see [docs/reconciliation.md](docs/reconciliation.md)
 - [x] Power BI semantic model (star schema, 16 DAX measures in `powerbi/measures.dax`), DAX vs SQL reconciled
-- [x] Report pages 1–2: Overview, Utilization
-- [ ] Report page 3: Talent movement
-- [ ] Metric dictionary
+- [x] Report: Overview, Utilization, Talent movement
+- [x] Metric dictionary — [docs/metric_dictionary.md](docs/metric_dictionary.md)
