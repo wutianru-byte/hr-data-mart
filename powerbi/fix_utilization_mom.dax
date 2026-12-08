@@ -1,0 +1,28 @@
+// Fix for Utilization MoM pp. Paste into a NEW DAX query tab,
+// click "Update model with changes", then Run.
+// Expected: Dec 2024 row = -0.1062, and the total row also = -0.1062.
+DEFINE
+    MEASURE '_Measures'[Utilization MoM pp] =
+        VAR CurMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+        VAR CurUtil =
+            CALCULATE (
+                [Utilization %],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[MONTH_START_DATE] = CurMonth
+            )
+        VAR PrevUtil =
+            CALCULATE (
+                [Utilization %],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[MONTH_START_DATE] = EDATE ( CurMonth, -1 )
+            )
+        RETURN
+            IF ( NOT ISBLANK ( CurUtil ) && NOT ISBLANK ( PrevUtil ), CurUtil - PrevUtil )
+
+EVALUATE
+    SUMMARIZECOLUMNS (
+        DIM_DATE[YEAR_MONTH],
+        "Utilization %", [Utilization %],
+        "Utilization MoM pp", [Utilization MoM pp]
+    )
+ORDER BY DIM_DATE[YEAR_MONTH]

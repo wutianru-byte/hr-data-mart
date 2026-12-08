@@ -1,0 +1,116 @@
+// =============================================================================
+// HR Data Mart - DAX measures (all live in the _Measures table)
+// Model: FACT_HR_MONTHLY (one row per consultant per month) + DIM_DATE (MONTH grain),
+//        DIM_CONSULTANT, DIM_TITLE, DIM_BUSINESS_UNIT. Single-direction *:1 relationships.
+//
+// DIM_DATE is monthly, not daily, so it is not marked as a date table and the
+// built-in time-intelligence functions (DATEADD, DATESYTD) are not used.
+// Prior-month and year-to-date logic filters DIM_DATE[MONTH_START_DATE] directly.
+//
+// Expected values with no filters (full year 2024, synthetic data) are given
+// in comments; they match the dbt mart queried directly in Snowflake.
+// =============================================================================
+
+
+// ---------- 1. Headcount -------------------------------------------------------
+
+// Month-end headcount. Semi-additive: takes the LAST month in the current
+// filter context instead of summing months.            Expected (2024): 107
+Headcount =
+VAR LastMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+RETURN
+    CALCULATE (
+        SUM ( FACT_HR_MONTHLY[HEADCOUNT_FLAG] ),
+        DIM_DATE[MONTH_START_DATE] = LastMonth
+    )
+
+// Average of the month-end headcounts in the period (denominator for rates).
+//                                                      Expected (2024): 106.08
+Avg Headcount =
+AVERAGEX (
+    VALUES ( DIM_DATE[MONTH_START_DATE] ),
+    CALCULATE ( SUM ( FACT_HR_MONTHLY[HEADCOUNT_FLAG] ) )
+)
+
+// Headcount change vs previous month.                  Expected (Dec 2024): -0.93%
+Headcount MoM % =
+VAR CurMonth  = MAX ( DIM_DATE[MONTH_START_DATE] )
+VAR PrevCount =
+    CALCULATE (
+        [Headcount],
+        REMOVEFILTERS ( DIM_DATE ),
+        DIM_DATE[MONTH_START_DATE] = EDATE ( CurMonth, -1 )
+    )
+RETURN
+    DIVIDE ( [Headcount] - PrevCount, PrevCount )
+
+
+// ---------- 2. Utilization ------------------------------------------------------
+
+Billable Hours = SUM ( FACT_HR_MONTHLY[BILLABLE_HOURS] )
+
+Available Hours = SUM ( FACT_HR_MONTHLY[AVAILABLE_HOURS] )
+
+// Ratio of totals, NOT the average of row-level utilization rates.
+//                                                      Expected (2024): 73.06%
+Utilization % = DIVIDE ( [Billable Hours], [Available Hours] )
+
+// Last month in context vs the month before, in percentage points.
+// Both sides are pinned to single months: with a multi-month filter (e.g. the
+// whole year) the first version compared FULL-YEAR utilization with the prior
+// month (-0.80 pp instead of -10.62 pp). Caught by the DAX vs SQL reconciliation.
+//                                                      Expected (Dec 2024 / no filter): -10.62 pp
+Utilization MoM pp =
+VAR CurMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+VAR CurUtil =
+    CALCULATE (
+        [Utilization %],
+        REMOVEFILTERS ( DIM_DATE ),
+        DIM_DATE[MONTH_START_DATE] = CurMonth
+    )
+VAR PrevUtil =
+    CALCULATE (
+        [Utilization %],
+        REMOVEFILTERS ( DIM_DATE ),
+        DIM_DATE[MONTH_START_DATE] = EDATE ( CurMonth, -1 )
+    )
+RETURN
+    IF ( NOT ISBLANK ( CurUtil ) && NOT ISBLANK ( PrevUtil ), CurUtil - PrevUtil )
+
+// Year-to-date utilization up to the last month in context. Expected (Dec 2024): 73.06%
+Utilization YTD =
+VAR CurMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+RETURN
+    CALCULATE (
+        [Utilization %],
+        REMOVEFILTERS ( DIM_DATE ),
+        DIM_DATE[CALENDAR_YEAR] = YEAR ( CurMonth ),
+        DIM_DATE[MONTH_START_DATE] <= CurMonth
+    )
+
+// Target used for conditional formatting (assumption, documented in the metric dictionary)
+Utilization Target = 0.75
+
+
+// ---------- 3. Talent movement ----------------------------------------------------
+
+Hires = SUM ( FACT_HR_MONTHLY[IS_HIRE_MONTH] )                    // Expected (2024): 6
+
+Terminations = SUM ( FACT_HR_MONTHLY[IS_TERMINATION_MONTH] )      // Expected (2024): 7
+
+Promotions = SUM ( FACT_HR_MONTHLY[IS_PROMOTION_MONTH] )          // Expected (2024): 14
+
+// Terminations / average headcount.                    Expected (2024): 6.60%
+Attrition Rate = DIVIDE ( [Terminations], [Avg Headcount] )
+
+// Promotions / average headcount.                      Expected (2024): 13.20%
+Promotion Rate = DIVIDE ( [Promotions], [Avg Headcount] )
+
+
+// ---------- 4. Compensation ---------------------------------------------------------
+
+// Actual payroll paid.                                 Expected (2024): 12,478,310
+Payroll = SUM ( FACT_HR_MONTHLY[PAYROLL_AMOUNT] )
+
+// Average annual salary in effect, per consultant-month. Expected (2024): 114,582
+Avg Annual Salary = AVERAGE ( FACT_HR_MONTHLY[ANNUAL_SALARY] )

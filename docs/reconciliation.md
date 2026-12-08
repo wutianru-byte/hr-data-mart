@@ -48,3 +48,24 @@ Snowflake (`HR_DW.ANALYTICS`) and DuckDB (`dbt/local`) returned identical values
 | Terminations | 7 layoff events | 2+2+1+1+1 = 7 |
 | Promotions | 14 promotion events | 6+1+6+1 = 14 |
 | Headcount Dec | 108 + 6 hires − 7 layoffs = 107 | 107 |
+
+## 4. Power BI (DAX) vs dbt mart (SQL)
+
+All 16 DAX measures were evaluated in Power BI DAX query view (no filters, full year 2024) and compared with the same metrics computed in SQL on the dbt mart:
+
+| Measure | DAX | SQL / expected |
+|---|---|---|
+| Headcount (Dec month-end) | 107 | 107 |
+| Avg Headcount | 106.08 | 106.08 |
+| Headcount MoM % | -0.93% | 108 → 107 = -0.93% |
+| Utilization % | 73.06% | 73.06% |
+| Utilization YTD | 73.06% | 73.06% |
+| Hires / Terminations / Promotions | 6 / 7 / 14 | 6 / 7 / 14 |
+| Attrition Rate | 6.60% | 7 / 106.08 |
+| Promotion Rate | 13.20% | 14 / 106.08 |
+| Payroll | 12,478,310.23 | 12,478,310 |
+| Avg Annual Salary | 114,582.03 | 114,582 |
+
+Monthly `Utilization %` from DAX matched the SQL monthly summary in section 2 in all 12 months.
+
+**Defect found and fixed:** the first version of `Utilization MoM pp` returned -0.80 pp with no filter instead of -10.62 pp (Dec vs Nov). With a multi-month filter context the "current" side was full-year utilization, not the last month's. The measure now pins both sides to single months (`CALCULATE(..., DIM_DATE[MONTH_START_DATE] = CurMonth)`); after the fix Dec 2024 = -10.62 pp and every month matches the SQL month-over-month difference.

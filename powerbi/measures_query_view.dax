@@ -1,0 +1,107 @@
+// Paste into Power BI DAX query view, click 'Update model with changes',
+// then Run: the result row shows every measure (compare with expected values in measures.dax).
+DEFINE
+    MEASURE '_Measures'[Headcount] =
+        VAR LastMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+        RETURN
+            CALCULATE (
+                SUM ( FACT_HR_MONTHLY[HEADCOUNT_FLAG] ),
+                DIM_DATE[MONTH_START_DATE] = LastMonth
+            )
+
+    MEASURE '_Measures'[Avg Headcount] =
+        AVERAGEX (
+            VALUES ( DIM_DATE[MONTH_START_DATE] ),
+            CALCULATE ( SUM ( FACT_HR_MONTHLY[HEADCOUNT_FLAG] ) )
+        )
+
+    MEASURE '_Measures'[Headcount MoM %] =
+        VAR CurMonth  = MAX ( DIM_DATE[MONTH_START_DATE] )
+        VAR PrevCount =
+            CALCULATE (
+                [Headcount],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[MONTH_START_DATE] = EDATE ( CurMonth, -1 )
+            )
+        RETURN
+            DIVIDE ( [Headcount] - PrevCount, PrevCount )
+
+    MEASURE '_Measures'[Billable Hours] =
+        SUM ( FACT_HR_MONTHLY[BILLABLE_HOURS] )
+
+    MEASURE '_Measures'[Available Hours] =
+        SUM ( FACT_HR_MONTHLY[AVAILABLE_HOURS] )
+
+    MEASURE '_Measures'[Utilization %] =
+        DIVIDE ( [Billable Hours], [Available Hours] )
+
+    MEASURE '_Measures'[Utilization MoM pp] =
+        VAR CurMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+        VAR CurUtil =
+            CALCULATE (
+                [Utilization %],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[MONTH_START_DATE] = CurMonth
+            )
+        VAR PrevUtil =
+            CALCULATE (
+                [Utilization %],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[MONTH_START_DATE] = EDATE ( CurMonth, -1 )
+            )
+        RETURN
+            IF ( NOT ISBLANK ( CurUtil ) && NOT ISBLANK ( PrevUtil ), CurUtil - PrevUtil )
+
+    MEASURE '_Measures'[Utilization YTD] =
+        VAR CurMonth = MAX ( DIM_DATE[MONTH_START_DATE] )
+        RETURN
+            CALCULATE (
+                [Utilization %],
+                REMOVEFILTERS ( DIM_DATE ),
+                DIM_DATE[CALENDAR_YEAR] = YEAR ( CurMonth ),
+                DIM_DATE[MONTH_START_DATE] <= CurMonth
+            )
+
+    MEASURE '_Measures'[Utilization Target] =
+        0.75
+
+    MEASURE '_Measures'[Hires] =
+        SUM ( FACT_HR_MONTHLY[IS_HIRE_MONTH] )
+
+    MEASURE '_Measures'[Terminations] =
+        SUM ( FACT_HR_MONTHLY[IS_TERMINATION_MONTH] )
+
+    MEASURE '_Measures'[Promotions] =
+        SUM ( FACT_HR_MONTHLY[IS_PROMOTION_MONTH] )
+
+    MEASURE '_Measures'[Attrition Rate] =
+        DIVIDE ( [Terminations], [Avg Headcount] )
+
+    MEASURE '_Measures'[Promotion Rate] =
+        DIVIDE ( [Promotions], [Avg Headcount] )
+
+    MEASURE '_Measures'[Payroll] =
+        SUM ( FACT_HR_MONTHLY[PAYROLL_AMOUNT] )
+
+    MEASURE '_Measures'[Avg Annual Salary] =
+        AVERAGE ( FACT_HR_MONTHLY[ANNUAL_SALARY] )
+
+EVALUATE
+    ROW (
+        "Headcount", [Headcount],
+        "Avg Headcount", [Avg Headcount],
+        "Headcount MoM %", [Headcount MoM %],
+        "Billable Hours", [Billable Hours],
+        "Available Hours", [Available Hours],
+        "Utilization %", [Utilization %],
+        "Utilization MoM pp", [Utilization MoM pp],
+        "Utilization YTD", [Utilization YTD],
+        "Utilization Target", [Utilization Target],
+        "Hires", [Hires],
+        "Terminations", [Terminations],
+        "Promotions", [Promotions],
+        "Attrition Rate", [Attrition Rate],
+        "Promotion Rate", [Promotion Rate],
+        "Payroll", [Payroll],
+        "Avg Annual Salary", [Avg Annual Salary]
+    )
