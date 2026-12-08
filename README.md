@@ -8,6 +8,12 @@ compensation and talent movement, with a Power BI semantic layer on top (in prog
 > This repository is my standalone rebuild and extension. It runs on **synthetic source data**
 > that replicates the course schema, because the course data is not redistributable. See [docs/source_data.md](docs/source_data.md).
 
+## Report preview
+
+![Overview page](screenshots/report_overview.png)
+
+*Power BI page 1 (Overview), connected to Snowflake through a read-only service user. Figures describe synthetic data.*
+
 ## Architecture
 
 ```
@@ -79,5 +85,7 @@ cd dbt && dbt build --profiles-dir local
 - [x] dbt project: staging → marts, 88 tests incl. reconciliation
 - [x] Build in Snowflake (PASS=102)
 - [x] Incremental load (Jul–Dec 2024) + Snowflake vs DuckDB reconciliation — see [docs/reconciliation.md](docs/reconciliation.md)
-- [ ] Power BI semantic model, DAX measures, report
+- [x] Power BI semantic model (star schema, 16 DAX measures in `powerbi/measures.dax`), DAX vs SQL reconciled
+- [x] Report page 1: Overview
+- [ ] Report pages 2–3: Utilization, Talent movement
 - [ ] Metric dictionary
