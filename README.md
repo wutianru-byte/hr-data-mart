@@ -78,5 +78,6 @@ cd dbt && dbt build --profiles-dir local
 - [x] Load to Snowflake RAW
 - [x] dbt project: staging → marts, 88 tests incl. reconciliation
 - [x] Build in Snowflake (PASS=102)
+- [x] Incremental load (Jul–Dec 2024) + Snowflake vs DuckDB reconciliation — see [docs/reconciliation.md](docs/reconciliation.md)
 - [ ] Power BI semantic model, DAX measures, report
 - [ ] Metric dictionary
