@@ -22,6 +22,10 @@ data/*.csv ──COPY──> HR_DW.RAW (6 source tables, dates as TEXT)
              Power BI semantic model → HR report (in progress)
 ```
 
+### dbt lineage (Snowsight Workspaces)
+
+![dbt DAG](screenshots/dbt_dag.png)
+
 ## Star schema
 
 | Table | Grain | Key columns |
@@ -45,7 +49,9 @@ data/*.csv ──COPY──> HR_DW.RAW (6 source tables, dates as TEXT)
 | Depended on a teammate's `dim_date` / `dim_business_unit` with hard-coded database names | self-contained, all sources via `source()` |
 | One manual reconciliation query | three reconciliation tests (hours, payroll, headcount vs raw source) run on every build |
 
-`dbt build` runs 14 models and 88 data tests.
+`dbt build` runs 14 models and 88 data tests. First build in Snowflake:
+
+![dbt build: PASS=102](screenshots/dbt_build_pass.png)
 
 ## Run it
 
@@ -71,6 +77,6 @@ cd dbt && dbt build --profiles-dir local
 - [x] Synthetic source data: baseline (Jan–Jun 2024) + incremental batch (Jul–Dec 2024)
 - [x] Load to Snowflake RAW
 - [x] dbt project: staging → marts, 88 tests incl. reconciliation
-- [ ] Build in Snowflake
+- [x] Build in Snowflake (PASS=102)
 - [ ] Power BI semantic model, DAX measures, report
 - [ ] Metric dictionary
